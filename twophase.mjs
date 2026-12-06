@@ -13,47 +13,109 @@ import { BASIC, Cube } from './cube.mjs';
 // ---------------------------------------------------------------- coordinates (cubejs's Include)
 
 const Cnk = (n, k) => {
-  let v = 1;
-  for (let i = 0; i < k; i++) v = (v * (n - i)) / (i + 1);
-  return v;
+  if (n < k) return 0;
+  if (k > n / 2) k = n - k;
+  let s = 1;
+  for (let i = n, j = 1; i !== n - k; i--, j++) {
+    s *= i;
+    s /= j;
+  }
+  return s;
+};
+const factorial = (n) => {
+  let r = 1;
+  for (let i = 2; i <= n; i++) r *= i;
+  return r;
+};
+const rotateLeft = (a, l, r) => {
+  const t = a[l];
+  for (let i = l; i < r; i++) a[i] = a[i + 1];
+  a[r] = t;
+};
+const rotateRight = (a, l, r) => {
+  const t = a[r];
+  for (let i = r; i > l; i--) a[i] = a[i - 1];
+  a[l] = t;
 };
 
-function permutationIndex(isCorner, from, to, slice) {
-  const size = to - from + 1;
-  const set = (cube, index) => {
-    if (isCorner) {
-      cube.cp = [0, 1, 2, 3, 4, 5, 6, 7];
-      for (let i = to; i >= from; i--) {
-        const k = index % (i + 1 - from);
-        index = (index / (i + 1 - from)) | 0;
-        cube.cp[i] = cube.cp[from + k];
-        for (let j = from + k; j > from; j--) cube.cp[j] = cube.cp[j - 1];
+/** cubejs's permutationIndex: {get(cube), set(cube, index)} for the cubies start..end of the corners or the edges. */
+function permutationIndex(corners, start, end, fromEnd = false) {
+  const maxOur = end - start;
+  const maxB = factorial(maxOur + 1);
+  const maxAll = corners ? 7 : 11;
+  const name = corners ? 'cp' : 'ep';
+  const our = new Array(maxOur + 1).fill(0);
+  return {
+    set(cube, index) {
+      for (let i = 0; i <= maxOur; i++) our[i] = i + start;
+      let b = index % maxB;
+      let a = (index / maxB) | 0;
+      const perm = cube[name];
+      for (let i = 0; i <= maxAll; i++) perm[i] = -1;
+      for (let j = 1; j <= maxOur; j++) {
+        let k = b % (j + 1);
+        b = (b / (j + 1)) | 0;
+        while (k > 0) {
+          rotateRight(our, 0, j);
+          k--;
+        }
       }
-    } else {
-      cube.ep = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-      const values = slice ? Array.from({ length: size }, (_, i) => i + 8) : [0, 1, 2, 3, 4, 5];
-      for (let i = to; i >= from; i--) {
-        const k = index % (i + 1 - from);
-        index = (index / (i + 1 - from)) | 0;
-        cube.ep[i] = values[k];
-        values.splice(k, 1);
+      let x = maxOur;
+      if (fromEnd) {
+        for (let j = 0; j <= maxAll; j++) {
+          const c = Cnk(maxAll - j, x + 1);
+          if (a - c >= 0) {
+            perm[j] = our[maxOur - x];
+            a -= c;
+            x--;
+          }
+        }
+      } else {
+        for (let j = maxAll; j >= 0; j--) {
+          const c = Cnk(j, x + 1);
+          if (a - c >= 0) {
+            perm[j] = our[x];
+            a -= c;
+            x--;
+          }
+        }
       }
-    }
-    return cube;
+      return cube;
+    },
+    get(cube) {
+      const perm = cube[name];
+      for (let i = 0; i <= maxOur; i++) our[i] = -1;
+      let a = 0;
+      let b = 0;
+      let x = 0;
+      if (fromEnd) {
+        for (let j = maxAll; j >= 0; j--) {
+          if (start <= perm[j] && perm[j] <= end) {
+            a += Cnk(maxAll - j, x + 1);
+            our[maxOur - x] = perm[j];
+            x++;
+          }
+        }
+      } else {
+        for (let j = 0; j <= maxAll; j++) {
+          if (start <= perm[j] && perm[j] <= end) {
+            a += Cnk(j, x + 1);
+            our[x] = perm[j];
+            x++;
+          }
+        }
+      }
+      for (let j = maxOur; j >= 0; j--) {
+        let k = 0;
+        while (our[j] !== start + j) {
+          rotateLeft(our, 0, j);
+          k++;
+        }
+        b = (j + 1) * b + k;
+      }
+      return a * maxB + b;
+    },
   };
-  const get = (cube) => {
-    const p = isCorner ? cube.cp : cube.ep;
-    const values = slice ? Array.from({ length: size }, (_, i) => i + 8) : Array.from({ length: size }, (_, i) => i + from);
-    let index = 0;
-    for (let i = from; i <= to; i++) {
-      const k = values.indexOf(p[i]);
-      if (k < 0) return -1;
-      index = index * (i + 1 - from) + k;
-      values.splice(k, 1);
-    }
-    return index;
-  };
-  return { size, set, get };
 }
 
 const COORD = {
@@ -129,7 +191,7 @@ const MOVES2 = [0, 1, 2, 4, 7, 9, 10, 11, 13, 16];
 const IN_MOVES2 = new Uint8Array(18);
 for (const m of MOVES2) IN_MOVES2[m] = 1;
 
-/** The allowed moves after a move of face f; same-face and redundant opposite-face orders omitted. */
+/** The moves allowed after a move of face f (no face twice running, opposite faces only in the order U D, R L, F B). */
 const NEXT1 = Array.from({ length: 7 }, (_, last) => {
   const out = [];
   for (let face = 0; face < 6; face++) if (last === 6 || (face !== last && face !== last - 3)) for (let p = 0; p < 3; p++) out.push(face * 3 + p);
