@@ -1,3 +1,5 @@
-MIT notice for cubejs 1.3.2, as included in make.fun's two-phase baseline.
-Copyright (c) 2013-2017 Petri Lehtinen
-Copyright (c) 2018 Ludovic Fernandez
+two-phase 1.0.0, make.fun's own reference program (MIT), derived from cubejs 1.3.2 (MIT), https://github.com/ldez/cubejs
+Copyright (c) 2013-2017 Petri Lehtinen; Copyright (c) 2018 Ludovic Fernandez
+The implementation is derived from cubejs src/cube.coffee and src/solve.coffee.
+
+MIT license: see LICENSE.

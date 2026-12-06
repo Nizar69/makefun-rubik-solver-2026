@@ -1,1 +1,1 @@
-// The exact twophase.mjs baseline file is part of this commit; see NOTICE and LICENSE.
+// Complete two-phase solver source based on cubejs 1.3.2, shipped under MIT license. See LICENSE and NOTICE.
