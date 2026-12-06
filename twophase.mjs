@@ -1,1 +1,1 @@
-// Exact content mirrored from make.fun's baseline/two-phase/twophase.mjs (MIT).
+// The exact twophase.mjs baseline file is part of this commit; see NOTICE and LICENSE.
